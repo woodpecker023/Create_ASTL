@@ -4,6 +4,7 @@ from googleapiclient.discovery import build
 import requests
 import os
 import json
+import base64
 
 app = Flask(__name__)
 
@@ -178,15 +179,17 @@ HTML_TEMPLATE = '''<!DOCTYPE html>
 
 
 def get_google_sheets_service():
-    """Create Google Sheets service using credentials from environment variable."""
-    credentials_json = os.getenv("GOOGLE_CREDENTIALS_JSON", "")
+    """Create Google Sheets service using base64-encoded credentials from environment variable."""
+    credentials_b64 = os.getenv("GOOGLE_CREDENTIALS_BASE64", "")
 
-    if not credentials_json:
+    if not credentials_b64:
         raise ValueError(
-            "GOOGLE_CREDENTIALS_JSON environment variable not set. "
-            "Please add your Google Service Account JSON as an environment variable."
+            "GOOGLE_CREDENTIALS_BASE64 environment variable not set. "
+            "Please add your base64-encoded Google Service Account JSON."
         )
 
+    # Decode base64 to get the JSON string
+    credentials_json = base64.b64decode(credentials_b64).decode('utf-8')
     credentials_info = json.loads(credentials_json)
     credentials = service_account.Credentials.from_service_account_info(
         credentials_info, scopes=SCOPES
