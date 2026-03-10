@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create ASIN Search Term Ledger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 50px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #1a1a2e;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1rem;
+            color: #333;
+            background-color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6,9 12,15 18,9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            background-size: 20px;
+        }
+
+        select:hover {
+            border-color: #0f3460;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #0f3460;
+            box-shadow: 0 0 0 3px rgba(15, 52, 96, 0.1);
+        }
+
+        select:disabled {
+            background-color: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        button {
+            width: 100%;
+            padding: 18px 30px;
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: none;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(15, 52, 96, 0.4);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            margin-top: 25px;
+            padding: 15px 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.95rem;
+            display: none;
+        }
+
+        .status.loading {
+            display: block;
+            background: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #90caf9;
+        }
+
+        .status.success {
+            display: block;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .status.error {
+            display: block;
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #90caf9;
+            border-radius: 50%;
+            border-top-color: #1565c0;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .refresh-btn {
+            background: transparent;
+            color: #0f3460;
+            border: 2px solid #0f3460;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            margin-top: 15px;
+        }
+
+        .refresh-btn:hover:not(:disabled) {
+            background: #0f3460;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ASIN Search Term Ledger</h1>
+        <p class="subtitle">Select a client to create their ASIN Search Term Ledger</p>
+
+        <div class="form-group">
+            <label for="clientSelect">Select Client</label>
+            <select id="clientSelect" disabled>
+                <option value="">Loading clients...</option>
+            </select>
+        </div>
+
+        <button id="createBtn" disabled>Create ASIN Search Term Ledger</button>
+
+        <button class="refresh-btn" id="refreshBtn" onclick="loadClients()">Refresh Client List</button>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        const clientSelect = document.getElementById('clientSelect');
+        const createBtn = document.getElementById('createBtn');
+        const statusDiv = document.getElementById('status');
+        const refreshBtn = document.getElementById('refreshBtn');
+
+        async function loadClients() {
+            clientSelect.disabled = true;
+            createBtn.disabled = true;
+            clientSelect.innerHTML = '<option value="">Loading clients...</option>';
+            statusDiv.className = 'status';
+            statusDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/clients');
+                const data = await response.json();
+
+                if (data.success) {
+                    clientSelect.innerHTML = '<option value="">-- Select a Client --</option>';
+                    data.clients.forEach(client => {
+                        const option = document.createElement('option');
+                        option.value = client;
+                        option.textContent = client;
+                        clientSelect.appendChild(option);
+                    });
+                    clientSelect.disabled = false;
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                clientSelect.innerHTML = '<option value="">Error loading clients</option>';
+                showStatus('error', 'Error loading clients: ' + error.message);
+            }
+        }
+
+        clientSelect.addEventListener('change', function() {
+            createBtn.disabled = !this.value;
+        });
+
+        createBtn.addEventListener('click', async function() {
+            const selectedClient = clientSelect.value;
+            if (!selectedClient) return;
+
+            createBtn.disabled = true;
+            clientSelect.disabled = true;
+            refreshBtn.disabled = true;
+            showStatus('loading', '<span class="loading-spinner"></span>Starting job for ' + selectedClient + '...');
+
+            try {
+                const response = await fetch('/api/start-job', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ client_name: selectedClient })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus('success', 'Job started successfully for ' + selectedClient + '!');
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showStatus('error', 'Error: ' + error.message);
+            } finally {
+                clientSelect.disabled = false;
+                createBtn.disabled = false;
+                refreshBtn.disabled = false;
+            }
+        });
+
+        function showStatus(type, message) {
+            statusDiv.className = 'status ' + type;
+            statusDiv.innerHTML = message;
+            statusDiv.style.display = 'block';
+        }
+
+        // Load clients on page load
+        document.addEventListener('DOMContentLoaded', loadClients);
+    </script>
+</body>
+</html>
